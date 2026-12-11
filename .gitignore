@@ -1,0 +1,25 @@
+# Python & IDE
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+
+# 第三方官方 SDK 与预编译二进制（本地修改已导出至 patches/robomaster-sdk.patch）
+RoboMaster-SDK/
+云台回正/sdk/
+
+# 重复模型副本（云台回正/best.pt 与 task04/models/best.pt SHA256 完全一致）
+云台回正/best.pt
+
+# 运行录像、日志与临时采集数据
+task05/recordings/
+recordings/
+*.avi
+*.mp4
+*.log
+*.tmp

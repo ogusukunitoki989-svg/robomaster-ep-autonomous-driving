@@ -1,0 +1,40 @@
+"""Regression checks for speed commands on observed image-space bends."""
+import unittest
+from types import SimpleNamespace
+
+from continuous_follow import ContinuousFollower
+from curve_tracking import CurveTracker
+
+
+class BendSpeedTests(unittest.TestCase):
+    def bend(self, direction):
+        far = .5 + .22*direction
+        return SimpleNamespace(valid=True, error=0., confidence=.95,
+                               junction=False, route='normal', sharp_turn=False,
+                               reason='candidate only', heading=0., curvature=.25,
+                               centers=(far, .5+.11*direction, .5),
+                               boundary_bend=direction, boundary_bend_strength=.8)
+
+    def test_previous_high_speed_is_capped_for_both_turn_directions(self):
+        for direction in (-1, 1):
+            controller = ContinuousFollower(speed=.8, path_tracker=CurveTracker('image'))
+            controller.active, controller.state = True, 'FOLLOW'
+            controller.output = (.65, 0., 0.)
+            result = self.bend(direction)
+            self.assertTrue(controller.path_tracker.image_bend_candidate(result))
+            command, _ = controller.update(1., (-16., 0., -16., 0.),
+                                           (0., 0., 0.), result, 1.)
+            self.assertEqual(controller.state, 'FOLLOW')
+            self.assertLessEqual(command[0], .18)
+            self.assertGreater(command[2]*direction, 0.)
+
+    def test_bend_does_not_increase_lower_requested_speed(self):
+        controller = ContinuousFollower(speed=.08, path_tracker=CurveTracker('image'))
+        controller.active, controller.state = True, 'FOLLOW'
+        command, _ = controller.update(1., (-16., 0., -16., 0.),
+                                       (0., 0., 0.), self.bend(-1), 1.)
+        self.assertLessEqual(command[0], .08)
+
+
+if __name__ == '__main__':
+    unittest.main()

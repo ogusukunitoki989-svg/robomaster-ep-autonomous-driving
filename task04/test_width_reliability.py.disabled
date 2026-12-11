@@ -1,0 +1,46 @@
+"""Observed versus inferred boundary checks, without a robot connection."""
+import unittest
+
+import cv2
+import numpy as np
+
+from lane_follow_vision import LaneDetector, yellow_mask
+
+
+def image(pair):
+    frame = np.full((360, 640, 3), (180, 180, 180), np.uint8)
+    frame[:, :175] = (180, 50, 10)
+    frame[:, 175:185] = (0, 220, 220)
+    if pair:
+        frame[:, 460:] = (180, 50, 10)
+        frame[:, 455:465] = (0, 220, 220)
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    blue = cv2.inRange(hsv, np.array([85, 70, 30], np.uint8),
+                       np.array([135, 255, 255], np.uint8))
+    return frame, yellow_mask(hsv), blue
+
+
+class WidthReliabilityTests(unittest.TestCase):
+    def fallback(self, detector, pair):
+        return detector._large_bend_fallback(*image(pair), 'normal', 'straight_left')
+
+    def test_single_edge_without_width_can_use_default_estimate(self):
+        result = self.fallback(LaneDetector(1), False)
+        self.assertIsNotNone(result)
+        self.assertTrue(result.reason.startswith('single-boundary curve:'))
+
+    def test_measured_width_keeps_single_edge_tracking(self):
+        detector = LaneDetector(1)
+        detector._lane_widths = [280., 280., 280.]
+        result = self.fallback(detector, False)
+        self.assertIsNotNone(result)
+        self.assertTrue(result.reason.startswith('single-boundary curve:'))
+
+    def test_observed_pair_needs_no_width_history(self):
+        result = self.fallback(LaneDetector(1), True)
+        self.assertIsNotNone(result)
+        self.assertTrue(result.reason.startswith('dense-boundary curve:'))
+
+
+if __name__ == '__main__':
+    unittest.main()

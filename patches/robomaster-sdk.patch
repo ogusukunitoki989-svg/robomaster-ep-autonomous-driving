@@ -1,0 +1,33 @@
+diff --git a/src/robomaster/client.py b/src/robomaster/client.py
+index d371132..076226a 100644
+--- a/src/robomaster/client.py
++++ b/src/robomaster/client.py
+@@ -129,7 +129,7 @@ class Client(object):
+             raise e
+ 
+     def stop(self):
+-        if self._thread.is_alive():
++        if self._thread is not None and self._thread.is_alive():
+             self._running = False
+             proto = protocol.ProtoGetVersion()
+             msg = protocol.Msg(self.hostbyte, self.hostbyte, proto)
+diff --git a/src/robomaster/robot.py b/src/robomaster/robot.py
+index d394baf..c1d5507 100644
+--- a/src/robomaster/robot.py
++++ b/src/robomaster/robot.py
+@@ -1302,12 +1302,9 @@ class Robot(RobotBase):
+                 logger.info("Robot: initialized with {0}".format(conn1))
+                 self._client = client.Client(9, 6, conn1)
+             else:
+-                logger.info("Robot: initialized, try to use default Client.")
+-                try:
+-                    self._client = client.Client(9, 6)
+-                except Exception as e:
+-                    logger.error("Robot: initialized, can not create client, return, exception {0}".format(e))
+-                    return False
++                # Connection negotiation already failed; constructing a
++                # fallback client hides the timeout and cannot reach the robot.
++                return False
+ 
+         try:
+             self._client.start()
